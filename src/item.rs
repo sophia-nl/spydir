@@ -1,4 +1,6 @@
-use std::string::ToString;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result;
 
 #[derive(Clone)]
 pub struct CommonFile {
@@ -12,15 +14,16 @@ pub struct EmptyDir {
     pub relpath: String,
 }
 
-impl ToString for CommonFile {
-    fn to_string(&self) -> String {
-        format!("{} {} {}", self.mtime, self.md5, self.relpath)
+impl Display for CommonFile {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        write!(f, "{} {} {}", self.mtime, self.md5, self.relpath)
     }
 }
 
-impl ToString for EmptyDir {
-    fn to_string(&self) -> String {
-        format!(
+impl Display for EmptyDir {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        write!(
+            f,
             "               empty_directory                {}",
             self.relpath
         )

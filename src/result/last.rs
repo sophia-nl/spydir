@@ -1,3 +1,4 @@
+use crate::cli::TargetDir;
 use crate::item::{CommonFile, EmptyDir, ToCommonFile, ToEmptyDir};
 
 use std::fs::{DirEntry, File, ReadDir};
@@ -9,13 +10,9 @@ pub struct LastResult {
     pub empty_dirs: Vec<EmptyDir>,
 }
 
-pub trait GetLastResult {
-    fn get_last_result(&self) -> Option<LastResult>;
-}
-
-impl GetLastResult for PathBuf {
-    fn get_last_result(&self) -> Option<LastResult> {
-        let result_dir: PathBuf = self.join(".spydir");
+impl TargetDir {
+    pub fn get_last_result(&self) -> Option<LastResult> {
+        let result_dir: PathBuf = self.0.join(".spydir");
         result_dir.read_dir().ok().and_then(|read_dir: ReadDir| {
             read_dir
                 .flatten()
@@ -26,13 +23,11 @@ impl GetLastResult for PathBuf {
                 .and_then(|last_num: u64| {
                     File::open(result_dir.join(format!("{}.txt", last_num)))
                         .ok()
-                        .and_then(|file: File| {
+                        .map(|file: File| {
                             let mut common_files: Vec<CommonFile> = vec![];
                             let mut empty_dirs: Vec<EmptyDir> = vec![];
-                            BufReader::new(file)
-                                .lines()
-                                .filter_map(Result::ok)
-                                .for_each(|line: String| {
+                            BufReader::new(file).lines().map_while(Result::ok).for_each(
+                                |line: String| {
                                     if line.starts_with(
                                         "               empty_directory                ",
                                     ) {
@@ -40,11 +35,12 @@ impl GetLastResult for PathBuf {
                                     } else {
                                         common_files.push(line.to_common_file());
                                     }
-                                });
-                            Some(LastResult {
+                                },
+                            );
+                            LastResult {
                                 common_files,
                                 empty_dirs,
-                            })
+                            }
                         })
                 })
         })
